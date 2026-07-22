@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage --------------------------------------------------------
-FROM maven:3.9.8-eclipse-temurin-21 AS build
+FROM maven:3.9.16-eclipse-temurin-25 AS build
 WORKDIR /workspace
 
 # Copy the reactor poms first so Maven can resolve the multi-module layout and
@@ -17,7 +17,7 @@ COPY eureka-server/src eureka-server/src
 RUN mvn -pl eureka-server -B -DskipTests package
 
 # ---- Runtime stage -------------------------------------------------------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring

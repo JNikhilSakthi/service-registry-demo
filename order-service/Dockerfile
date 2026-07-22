@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage --------------------------------------------------------
-FROM maven:3.9.8-eclipse-temurin-21 AS build
+FROM maven:3.9.16-eclipse-temurin-25 AS build
 WORKDIR /workspace
 
 COPY pom.xml ./pom.xml
@@ -14,7 +14,7 @@ COPY order-service/src order-service/src
 RUN mvn -pl order-service -B -DskipTests package
 
 # ---- Runtime stage -------------------------------------------------------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
