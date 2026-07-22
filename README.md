@@ -2,7 +2,7 @@
 
 Product & Order microservices that find and call each other by name — not by IP — using **Netflix Eureka** service discovery and **Spring Cloud OpenFeign** client-side load balancing.
 
-![Java](https://img.shields.io/badge/Java-21-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.4-brightgreen) ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.3-brightgreen) ![Eureka](https://img.shields.io/badge/Netflix-Eureka-blue) ![OpenFeign](https://img.shields.io/badge/OpenFeign-Declarative%20HTTP-lightgrey) ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED) ![JUnit5](https://img.shields.io/badge/Tests-JUnit5%20%2B%20Mockito-25A162)
+![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen) ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.1-brightgreen) ![Eureka](https://img.shields.io/badge/Netflix-Eureka-blue) ![OpenFeign](https://img.shields.io/badge/OpenFeign-Declarative%20HTTP-lightgrey) ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED) ![JUnit5](https://img.shields.io/badge/Tests-JUnit5%20%2B%20Mockito-25A162)
 
 **Learning Track:** `springboot-eureka-discovery-demo` (Project 14 of 17)
 **Real-World Service Name:** `service-registry-demo`
@@ -104,7 +104,7 @@ Key point: **no code anywhere hardcodes `localhost:8081` or a product-service IP
 
 ```
 service-registry-demo/                 <- Maven reactor root (packaging=pom)
-├── pom.xml                            <- parent POM: Java 21, Spring Boot 3.3.4, Spring Cloud 2023.0.3 BOM
+├── pom.xml                            <- parent POM: Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1 BOM
 ├── docker-compose.yml                 <- MySQL + eureka-server + product-service + order-service
 ├── docker/mysql-init.sql              <- creates productdb + orderdb schemas on first boot
 ├── eureka-server/                     <- registry module
@@ -166,19 +166,19 @@ Two independent schemas, one per service (database-per-service), co-located in a
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| Language | Java 21 | |
-| Framework | Spring Boot 3.3.4 | application framework for all three modules |
+| Language | Java 25 | |
+| Framework | Spring Boot 4.0.6 | application framework for all three modules |
 | Service discovery | Spring Cloud Netflix Eureka (server + client) | registry + heartbeats + lookup |
-| Cloud BOM | Spring Cloud 2023.0.3 | version-aligns all spring-cloud-* starters |
+| Cloud BOM | Spring Cloud 2025.1.1 ("Oakwood") | version-aligns all spring-cloud-* starters; first Oakwood release train compatible with Spring Boot 4.0.x |
 | Inter-service HTTP | Spring Cloud OpenFeign | declarative client (`ProductClient`) resolved via Eureka + LoadBalancer |
 | Persistence | Spring Data JPA + Hibernate | `Product`, `Order`, `OrderItem` entities |
 | Database | MySQL 8.0 | one schema per service (`productdb`, `orderdb`) |
 | Validation | Jakarta Bean Validation (`spring-boot-starter-validation`) | `@NotBlank`, `@Email`, `@Min`, etc. on request DTOs |
-| Boilerplate reduction | Lombok | `@Data`, `@Builder`, `@RequiredArgsConstructor`, `@Slf4j` |
+| Boilerplate reduction | Lombok 1.18.44 | `@Data`, `@Builder`, `@RequiredArgsConstructor`, `@Slf4j`; requires an explicit `annotationProcessorPaths` entry on JDK 25 (see root `pom.xml`) |
 | Ops | Spring Boot Actuator | `/actuator/health` used by Docker Compose healthchecks |
 | Build | Maven multi-module reactor | one parent `pom.xml`, three child modules |
 | Containerization | Docker (multi-stage builds) + Docker Compose | reproducible local environment |
-| Testing | JUnit 5, Mockito, AssertJ, `@WebMvcTest`+MockMvc, `@DataJpaTest`+H2, `@SpringBootTest` | unit/controller/repository/context-load coverage per module |
+| Testing | JUnit 5, Mockito, AssertJ, `@WebMvcTest`+MockMvc (`spring-boot-starter-webmvc-test`), `@DataJpaTest`+H2 (`spring-boot-starter-data-jpa-test`), `@SpringBootTest` | unit/controller/repository/context-load coverage per module |
 
 ---
 
@@ -319,7 +319,7 @@ spring:
 
 | Path | Why it exists |
 |---|---|
-| `pom.xml` (root) | Maven reactor parent: declares the 3 modules, pins Java 21 and the Spring Cloud 2023.0.3 BOM via `dependencyManagement` so every module's `spring-cloud-*` starter versions stay compatible |
+| `pom.xml` (root) | Maven reactor parent: declares the 3 modules, pins Java 25 and the Spring Cloud 2025.1.1 BOM via `dependencyManagement` so every module's `spring-cloud-*` starter versions stay compatible |
 | `docker-compose.yml` | Orchestrates all 4 containers (mysql, eureka-server, product-service, order-service) with health-check-gated startup ordering |
 | `docker/mysql-init.sql` | Runs once on first MySQL container boot; creates the `productdb` and `orderdb` schemas so each service's `createDatabaseIfNotExist` JDBC flag has somewhere to land |
 | `.gitignore` | Excludes Maven `target/`, IDE files, and OS cruft from version control |
@@ -346,7 +346,7 @@ spring:
 ### Prerequisites
 
 - Docker + Docker Compose
-- (Optional, for local non-Docker runs) Java 21 and Maven 3.9+, plus a local MySQL 8
+- (Optional, for local non-Docker runs) Java 25 and Maven 3.9+, plus a local MySQL 8
 
 ### Run everything with Docker Compose
 
@@ -562,8 +562,8 @@ The `Mockito`-based service tests fake `ProductClient` directly (order-service) 
 
 Each of the three Dockerfiles follows the same two-stage pattern:
 
-1. **Build stage** (`maven:3.9.8-eclipse-temurin-21`): copies the *reactor's* `pom.xml` plus all three modules' `pom.xml` files first (so Maven can resolve the multi-module dependency graph and cache `dependency:go-offline` in its own Docker layer), then copies only that module's `src/` and runs `mvn -pl <module> -B -DskipTests package`. Building `-pl <module>` (rather than the whole reactor) keeps each image's build step scoped to just the service being containerized.
-2. **Runtime stage** (`eclipse-temurin:21-jre-alpine`): a minimal JRE-only Alpine image. A non-root `spring` user/group is created and used (`USER spring:spring`) instead of running as root. Only the built jar (renamed to a fixed `<module>.jar` via each pom's `<finalName>`) is copied in, exposed on its port, and run via `ENTRYPOINT`.
+1. **Build stage** (`maven:3.9.16-eclipse-temurin-25`): copies the *reactor's* `pom.xml` plus all three modules' `pom.xml` files first (so Maven can resolve the multi-module dependency graph and cache `dependency:go-offline` in its own Docker layer), then copies only that module's `src/` and runs `mvn -pl <module> -B -DskipTests package`. Building `-pl <module>` (rather than the whole reactor) keeps each image's build step scoped to just the service being containerized.
+2. **Runtime stage** (`eclipse-temurin:25-jre-alpine`): a minimal JRE-only Alpine image. A non-root `spring` user/group is created and used (`USER spring:spring`) instead of running as root. Only the built jar (renamed to a fixed `<module>.jar` via each pom's `<finalName>`) is copied in, exposed on its port, and run via `ENTRYPOINT`.
 
 ### `docker-compose.yml`
 
